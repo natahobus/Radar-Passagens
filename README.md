@@ -13,7 +13,7 @@ radar:  ✈️ Lisboa por R$ 3.067 (seu limite: R$ 3.500)
 ```
 
 > Trabalho final da disciplina **Automação e Programabilidade em Redes**
-> (UniSenac Pelotas, Prof. Me. Wagner Loch). Autor: Natã Hobus Kuhn.
+> (UniSenac Pelotas, Prof. Me. Wagner Loch). Autores: Natã Hobus Kuhn e Rafael Davantier.
 
 ---
 
@@ -132,8 +132,8 @@ há um lugar só para mexer.
 **Instalação**
 
 ```bash
-git clone https://github.com/<seu-usuario>/radar-passagens.git
-cd radar-passagens
+git clone https://github.com/natahobus/Radar-Passagens.git
+cd Radar-Passagens
 
 python -m venv .venv
 # Windows: .venv\Scripts\activate    |    Linux/macOS: source .venv/bin/activate
