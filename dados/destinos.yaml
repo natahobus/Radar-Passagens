@@ -1,0 +1,82 @@
+# Destinos conhecidos pelo radar.
+# - iata: código do aeroporto (ou da cidade) usado na busca do Google Flights.
+#   Fica entre aspas porque o YAML tentaria adivinhar o tipo de alguns códigos.
+# - apelidos: palavras que, se aparecerem no título de uma promoção, indicam
+#   esse destino. Escreva em minúsculas e sem acento.
+# Para acrescentar um destino, basta copiar um bloco. Nenhuma linha de código muda.
+
+lisboa:
+  iata: "LIS"
+  apelidos: [lisboa, portugal]
+porto:
+  iata: "OPO"
+  apelidos: [cidade do porto]   # "porto" sozinho pegaria Porto Alegre e Porto Seguro
+madri:
+  iata: "MAD"
+  apelidos: [madri, madrid, espanha]
+barcelona:
+  iata: "BCN"
+  apelidos: [barcelona]
+paris:
+  iata: "PAR"
+  apelidos: [paris, franca]
+roma:
+  iata: "ROM"
+  apelidos: [roma, italia]
+londres:
+  iata: "LON"
+  apelidos: [londres, inglaterra, reino unido]
+orlando:
+  iata: "MCO"
+  apelidos: [orlando, disney]
+miami:
+  iata: "MIA"
+  apelidos: [miami]
+nova york:
+  iata: "NYC"
+  apelidos: [nova york, new york]
+cancun:
+  iata: "CUN"
+  apelidos: [cancun, caribe mexicano]
+santiago:
+  iata: "SCL"
+  apelidos: [santiago, chile]
+buenos aires:
+  iata: "BUE"
+  apelidos: [buenos aires, argentina]
+bariloche:
+  iata: "BRC"
+  apelidos: [bariloche]
+montevideu:
+  iata: "MVD"
+  apelidos: [montevideu, uruguai]
+lima:
+  iata: "LIM"
+  apelidos: [lima, peru, cusco]
+toquio:
+  iata: "TYO"
+  apelidos: [toquio, japao]
+salvador:
+  iata: "SSA"
+  apelidos: [salvador, bahia]
+fortaleza:
+  iata: "FOR"
+  apelidos: [fortaleza, ceara]
+recife:
+  iata: "REC"
+  apelidos: [recife, pernambuco, porto de galinhas]
+natal:
+  iata: "NAT"
+  apelidos: [para natal, rio grande do norte]   # "natal" sozinho confundiria com a data
+maceio:
+  iata: "MCZ"
+  apelidos: [maceio, alagoas]
+rio de janeiro:
+  iata: "RIO"
+  apelidos: [rio de janeiro]
+foz do iguacu:
+  iata: "IGU"
+  apelidos: [foz do iguacu, cataratas]
+florianopolis:
+  iata: "FLN"
+  apelidos: [florianopolis, floripa]

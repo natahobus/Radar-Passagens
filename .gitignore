@@ -1,0 +1,15 @@
+# Ambiente virtual
+.venv/
+# Arquivos gerados pelo Python
+__pycache__/
+*.pyc
+.pytest_cache/
+# Dados pessoais e saídas do próprio radar
+dados/desejos.json
+dados/estado.json
+dados/*.corrompido.json
+saida/
+# Segredos: nunca versione credenciais
+.env
+# Atalho local de publicacao
+publicar_github.bat

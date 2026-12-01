@@ -1,0 +1,6 @@
+defusedxml==0.7.1
+pytest==9.1.1
+python-dotenv==1.2.3
+PyYAML==6.0.3
+requests==2.34.2
+schedule==1.2.2

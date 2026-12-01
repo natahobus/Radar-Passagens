@@ -1,0 +1,20 @@
+# Configuração do Radar de Passagens. Nada aqui é segredo:
+# tokens e chaves ficam no .env.
+
+origem: "POA"                 # aeroporto de saída (Porto Alegre). Entre aspas por ser código.
+
+fontes_rss:                   # sites jornalísticos que verificam as promoções
+  - nome: Melhores Destinos
+    url: https://www.melhoresdestinos.com.br/feed
+  - nome: Passageiro de Primeira
+    url: https://www.passageirodeprimeira.com/feed/
+
+agenda:
+  telegram_segundos: 5        # de quanto em quanto tempo lê os comandos do bot
+  promocoes_minutos: 60       # de quanto em quanto tempo lê os sites de promoção
+  voos_horario: "09:00"       # uma consulta por dia ao Google Flights (entre aspas!)
+
+google_flights:
+  dias_ate_ida: 45            # pesquisa uma ida daqui a 45 dias...
+  dias_de_viagem: 7           # ...com volta 7 dias depois
+  max_consultas_por_dia: 8    # o plano grátis da SerpApi tem 250 buscas por mês
