@@ -13,7 +13,7 @@ radar:  ✈️ Lisboa por R$ 3.067 (seu limite: R$ 3.500)
 ```
 
 > Trabalho final da disciplina **Automação e Programabilidade em Redes**
-> (UniSenac Pelotas, Prof. Me. Wagner Loch). Autores: Natã Hobus Kuhn e Rafael Davantier.
+> (UniSenac Pelotas, Prof. Me. Wagner Loch). Autores: Natã Hobus Kuhn e Rafael Devantier Neuenfeldt.
 
 ---
 
