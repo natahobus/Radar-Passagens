@@ -1,8 +1,4 @@
-"""Módulo do Telegram: receber comandos e mandar mensagens.
-
-Usa a Bot API por long polling (getUpdates). A autenticação é o token do bot,
-que vai no caminho da URL; por isso essa URL nunca é impressa em log.
-"""
+"""Comandos e mensagens do bot do Telegram (long polling)."""
 import logging
 import re
 
@@ -28,7 +24,6 @@ def url(token, metodo):
 
 
 def enviar(sessao, token, chat_id, texto):
-    """Manda uma mensagem formatada em HTML. Devolve True se deu certo."""
     corpo = {"chat_id": chat_id, "text": texto, "parse_mode": "HTML",
              "disable_web_page_preview": True}
     resposta = requisitar(sessao, "POST", url(token, "sendMessage"), "Telegram sendMessage",
@@ -42,7 +37,7 @@ def enviar(sessao, token, chat_id, texto):
 
 
 def buscar_atualizacoes(sessao, token, offset):
-    """Pega as mensagens novas. O offset diz ao Telegram o que já foi lido."""
+    # offset = última mensagem lida + 1, para não receber a mesma de novo
     resposta = requisitar(sessao, "GET", url(token, "getUpdates"), "Telegram getUpdates",
                           params={"offset": offset, "timeout": 0,
                                   "allowed_updates": '["message"]'})
@@ -51,15 +46,13 @@ def buscar_atualizacoes(sessao, token, offset):
     return resposta.json().get("result", [])
 
 
+# aceita "/quero Lisboa 3500" e "/quero Rio de Janeiro até R$ 1.200"
 PADRAO_QUERO = re.compile(r"^/quero(?:@\w+)?\s+(.+?)\s+(?:ate\s+|até\s+)?(?:r\$\s*)?([\d.,]+)\s*$",
                           re.IGNORECASE)
 
 
 def interpretar(texto):
-    """Transforma o texto da mensagem em (comando, argumentos).
-
-    '/quero Rio de Janeiro até R$ 1.200' vira ('quero', {'destino': 'Rio de Janeiro', 'preco': 1200.0})
-    """
+    """Transforma a mensagem em (comando, argumentos)."""
     texto = (texto or "").strip()
     if not texto.startswith("/"):
         return "desconhecido", {}

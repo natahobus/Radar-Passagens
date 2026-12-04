@@ -1,36 +1,26 @@
-"""Módulo de rede: o único lugar do projeto que sabe o que é HTTP.
-
-Concentra o timeout, o User-Agent e a política de novas tentativas. Os outros
-módulos pedem "faça este GET" e recebem a resposta, ou None se não deu.
-"""
+"""Único módulo que faz requisições HTTP."""
 import logging
 import time
 
 import requests
 
-TEMPO_LIMITE = (5, 30)          # 5 s para conectar, 30 s para receber a resposta
-ESPERAS = [1, 2, 4]             # recuo exponencial entre as tentativas, em segundos
+TEMPO_LIMITE = (5, 30)          # conectar, receber
+ESPERAS = [1, 2, 4]
 USER_AGENT = "radar-passagens/1.0 (projeto academico UniSenac)"
 
 log = logging.getLogger("radar.rede")
 
 
 def criar_sessao():
-    """Uma sessão só para o programa inteiro: reaproveita a conexão TLS."""
     sessao = requests.Session()
     sessao.headers.update({"User-Agent": USER_AGENT})
     return sessao
 
 
 def requisitar(sessao, metodo, url, descricao, **opcoes):
-    """Faz a requisição e devolve o objeto Response, ou None se falhar.
+    """Devolve a resposta ou None. Só repete em timeout, falha de conexão ou 5xx.
 
-    Repete apenas quando faz sentido: timeout, falha de conexão ou erro 5xx
-    (problema do outro lado, que pode passar). Diante de um 4xx não repete,
-    porque o erro é do pedido e repetir daria o mesmo resultado.
-
-    `descricao` é o nome amigável usado nos logs. A URL nunca vai para o log,
-    porque a do Telegram carrega o token do bot dentro dela.
+    A URL não vai para o log porque a do Telegram tem o token.
     """
     opcoes.setdefault("timeout", TEMPO_LIMITE)
     for tentativa, espera in enumerate([0] + ESPERAS, start=1):
@@ -67,7 +57,6 @@ def requisitar(sessao, metodo, url, descricao, **opcoes):
 
 
 def mascarar(segredo):
-    """Mostra só as pontas de um segredo, para poder aparecer em tela ou log."""
     if not segredo:
         return "(vazio)"
     if len(segredo) <= 8:

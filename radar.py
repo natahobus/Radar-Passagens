@@ -1,13 +1,4 @@
-"""Radar de Passagens: avisa no Telegram quando aparece passagem barata
-para os destinos que você escolheu.
-
-    Gatilho   -> agendamento (schedule) e comandos recebidos pelo bot
-    Busca     -> feeds RSS de sites de promoção (XML) e Google Flights (JSON)
-    Decide    -> o destino bate? o preço cabe no orçamento? já avisei antes?
-    Age       -> mensagem formatada no Telegram + registro em CSV
-
-Este arquivo só orquestra. Quem fala com a rede são os módulos.
-"""
+"""Radar de Passagens: agenda as buscas, decide e manda os avisos."""
 import argparse
 import csv
 import json
@@ -33,21 +24,16 @@ PASTA = Path(__file__).resolve().parent
 ARQUIVO_CONFIG = PASTA / "config.yaml"
 ARQUIVO_ESTADO = PASTA / "dados" / "estado.json"
 ARQUIVO_ALERTAS = PASTA / "saida" / "alertas.csv"
-MAX_AVISADOS = 500   # quantos avisos lembrar para não repetir
+MAX_AVISADOS = 500
 
 log = logging.getLogger("radar")
 
 
-# ---------------------------------------------------------------------------
-# Configuração e estado
-# ---------------------------------------------------------------------------
-
-# Formato do token do Telegram: números, dois-pontos, e uns 35 caracteres.
 PADRAO_TOKEN = re.compile(r"^\d+:[A-Za-z0-9_-]{30,}$")
 
 
 def ler_variavel(nome):
-    """Lê uma variável do ambiente. Valores de exemplo ("coloque-...-aqui") contam como vazios."""
+    # valores de exemplo do .env.example contam como vazios
     valor = (os.getenv(nome) or "").strip().strip("'\"`")
     if not valor or valor.startswith("coloque") or valor.endswith("00000000"):
         return None
@@ -55,7 +41,6 @@ def ler_variavel(nome):
 
 
 def ler_credenciais():
-    """Lê o .env e para logo no início se faltar o essencial ou se ele estiver malformado."""
     load_dotenv(PASTA / ".env")
     credenciais = {
         "token": ler_variavel("TELEGRAM_BOT_TOKEN"),
@@ -93,7 +78,7 @@ def ler_estado():
         estado = {}
     estado.setdefault("avisados", [])
     estado.setdefault("offset", 0)
-    estado.setdefault("consultas_voos", {})   # {"2026-12-01": 3}
+    estado.setdefault("consultas_voos", {})
     return estado
 
 
@@ -105,7 +90,6 @@ def salvar_estado(estado):
 
 
 def registrar_alerta(origem, destino, preco, link):
-    """Histórico em CSV: prova verificável do que a automação fez."""
     novo = not ARQUIVO_ALERTAS.exists()
     ARQUIVO_ALERTAS.parent.mkdir(parents=True, exist_ok=True)
     with open(ARQUIVO_ALERTAS, "a", newline="", encoding="utf-8") as arquivo:
@@ -116,12 +100,7 @@ def registrar_alerta(origem, destino, preco, link):
                            destino, preco, link])
 
 
-# ---------------------------------------------------------------------------
-# O radar
-# ---------------------------------------------------------------------------
-
 class Radar:
-    """Guarda o que as tarefas agendadas compartilham: sessão, config e estado."""
 
     def __init__(self, config, credenciais):
         self.config = config
@@ -131,11 +110,7 @@ class Radar:
         self.estado = ler_estado()
 
     def avisar(self, texto, tambem_whatsapp=False):
-        """Manda no Telegram e, se for um alerta de promoção, também no WhatsApp.
-
-        Devolve True se pelo menos um canal entregou: assim um canal fora do ar
-        não faz o radar repetir o aviso no outro.
-        """
+        """True se pelo menos um canal entregou."""
         entregue = False
         if self.cred["chat_id"]:
             entregue = bot_telegram.enviar(self.sessao, self.cred["token"],
@@ -147,8 +122,6 @@ class Radar:
                                        self.cred["whatsapp_apikey"], texto) or entregue
         return entregue
 
-    # ---- Fonte 1: sites de promoção (RSS) ----------------------------------
-
     def verificar_promocoes(self):
         desejos = dsj.carregar_desejos()
         if not desejos:
@@ -158,7 +131,7 @@ class Radar:
         for fonte in self.config["fontes_rss"]:
             promocoes = fontes.ler_feed(self.sessao, fonte)
             if promocoes is None:
-                continue  # uma fonte fora do ar não derruba as outras
+                continue
             log.info("Promoções: %d itens em %s", len(promocoes), fonte["nome"])
             for promo in promocoes:
                 for desejo in dsj.combinar(promo, desejos, self.destinos):
@@ -179,8 +152,6 @@ class Radar:
         log.info("Promoções: %d aviso(s) enviado(s).", avisos)
         return avisos
 
-    # ---- Fonte 2: Google Flights (SerpApi) ---------------------------------
-
     def verificar_voos(self):
         if not self.cred["serpapi"]:
             return 0
@@ -192,7 +163,7 @@ class Radar:
 
         for desejo in dsj.carregar_desejos():
             if not desejo.get("iata"):
-                continue  # destino sem código de aeroporto: só os sites de promoção cobrem
+                continue
             if usadas >= regras["max_consultas_por_dia"]:
                 log.warning("Google Flights: limite diário de consultas atingido.")
                 break
@@ -206,7 +177,7 @@ class Radar:
                 continue
             chave = f"voo:{desejo['destino']}:{int(voo['preco'])}"
             if chave in self.estado["avisados"]:
-                continue  # mesmo preço já avisado; se baixar mais, a chave muda e avisa de novo
+                continue  # se o preço baixar, a chave muda e avisa de novo
             nivel = {"low": "abaixo do normal 📉", "typical": "dentro do normal",
                      "high": "acima do normal"}.get(voo["nivel"], "sem referência")
             texto = (f"🔎 <b>{desejo['destino'].title()}</b> no Google Flights: "
@@ -221,11 +192,9 @@ class Radar:
                 registrar_alerta("Google Flights", desejo["destino"], voo["preco"], voo["link"])
                 avisos += 1
 
-        self.estado["consultas_voos"] = {hoje: usadas}  # só o dia de hoje importa
+        self.estado["consultas_voos"] = {hoje: usadas}
         salvar_estado(self.estado)
         return avisos
-
-    # ---- Comandos recebidos pelo bot ---------------------------------------
 
     def verificar_telegram(self):
         atualizacoes = bot_telegram.buscar_atualizacoes(
@@ -288,9 +257,14 @@ def main():
 
     logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO,
                         format="%(asctime)s %(levelname)-7s %(message)s", datefmt="%H:%M:%S")
-    logging.getLogger("urllib3").setLevel(logging.WARNING)  # o log dele mostraria URLs com token
+    logging.getLogger("urllib3").setLevel(logging.WARNING)  # mostraria URLs com o token
 
-    radar = Radar(ler_config(), ler_credenciais())
+    try:
+        radar = Radar(ler_config(), ler_credenciais())
+    except FileNotFoundError as erro:
+        print(f"Erro: não encontrei o arquivo {erro.filename}.\n"
+              "Ele faz parte do projeto: baixe de novo do GitHub ou restaure da lixeira.")
+        sys.exit(1)
 
     if args.uma_vez:
         radar.verificar_telegram()
@@ -310,7 +284,6 @@ def main():
         try:
             schedule.run_pending()
         except (OSError, ValueError, KeyError) as erro:
-            # Um erro em uma rodada (disco, arquivo mal editado) não pode parar o radar.
             log.error("Rodada falhou: %s", erro)
         time.sleep(1)
 

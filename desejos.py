@@ -1,8 +1,4 @@
-"""Módulo de desejos: para onde a pessoa quer ir e por quanto.
-
-Guarda a lista em JSON, conhece os destinos do YAML e decide se uma promoção
-combina com algum desejo. Não sabe nada de HTTP nem de Telegram.
-"""
+"""Lista de desejos (destino e preço máximo) e a regra que decide se uma promoção serve."""
 import json
 import re
 import unicodedata
@@ -17,13 +13,12 @@ ARQUIVO_DESTINOS = PASTA_DADOS / "destinos.yaml"
 
 
 def normalizar(texto):
-    """Minúsculas e sem acento: 'Lisboa, PORTUGAL' e 'lisboa portugal' ficam iguais."""
+    """Minúsculas, sem acento e sem espaço repetido."""
     sem_acento = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
     return " ".join(sem_acento.lower().split())
 
 
 def carregar_destinos(caminho=ARQUIVO_DESTINOS):
-    """Lê o YAML de destinos com safe_load (o load comum pode executar código)."""
     with open(caminho, encoding="utf-8") as arquivo:
         bruto = yaml.safe_load(arquivo) or {}
     destinos = {}
@@ -38,7 +33,6 @@ def carregar_destinos(caminho=ARQUIVO_DESTINOS):
 
 
 def carregar_desejos(caminho=None):
-    """Lista de desejos. Arquivo ausente ou corrompido vira lista vazia, sem quebrar."""
     caminho = caminho or ARQUIVO_DESEJOS
     try:
         with open(caminho, encoding="utf-8") as arquivo:
@@ -46,7 +40,7 @@ def carregar_desejos(caminho=None):
     except FileNotFoundError:
         return []
     except json.JSONDecodeError:
-        # Não apagamos o arquivo ruim: renomeamos para a pessoa poder conferir.
+        # renomeia em vez de apagar, para dar para ver o que estragou
         Path(caminho).rename(Path(caminho).with_suffix(".corrompido.json"))
         return []
 
@@ -59,7 +53,7 @@ def salvar_desejos(desejos, caminho=None):
 
 
 def adicionar_desejo(desejos, destino, preco_max, destinos_conhecidos):
-    """Acrescenta ou atualiza um desejo. Devolve (desejos, mensagem para a pessoa)."""
+    """Adiciona ou atualiza um destino. Devolve (desejos, resposta)."""
     chave = normalizar(destino)
     if preco_max <= 0:
         return desejos, "O preço máximo precisa ser maior que zero."
@@ -71,7 +65,6 @@ def adicionar_desejo(desejos, destino, preco_max, destinos_conhecidos):
         "iata": conhecido["iata"] if conhecido else None,
         "criado_em": datetime.now().isoformat(timespec="seconds"),
     }
-    # Se já existia, substitui: o último preço informado é o que vale.
     desejos = [d for d in desejos if d["destino"] != chave] + [novo]
 
     aviso = ""
@@ -89,15 +82,13 @@ def remover_desejo(desejos, destino):
     return restantes, f"Removido: {destino.title()}."
 
 
-# ---------------------------------------------------------------------------
-# Preços e combinação
-# ---------------------------------------------------------------------------
+# --- Preços ---
 
 PADRAO_PRECO = re.compile(r"R\$\s*([\d.]+(?:,\d{1,2})?)")
 
 
 def extrair_precos(texto):
-    """Encontra todos os valores em reais de um texto: 'R$ 3.067' vira 3067.0."""
+    """'R$ 3.067' vira 3067.0."""
     precos = []
     for valor in PADRAO_PRECO.findall(texto):
         numero = valor.replace(".", "").replace(",", ".")
@@ -109,7 +100,7 @@ def extrair_precos(texto):
 
 
 def formatar_reais(valor):
-    """3067.5 vira '3.067,50' e 3067.0 vira '3.067'."""
+    """3067.5 vira '3.067,50'."""
     inteiro = f"{int(valor):,}".replace(",", ".")
     centavos = round((valor - int(valor)) * 100)
     return f"{inteiro},{centavos:02d}" if centavos else inteiro
@@ -121,15 +112,12 @@ def apelidos_do_desejo(desejo, destinos_conhecidos):
 
 
 def combinar(promocao, desejos, destinos_conhecidos):
-    """Devolve os desejos atendidos por uma promoção.
-
-    Regras: (1) algum apelido do destino aparece no título como palavra inteira;
-    (2) o título tem um preço; (3) o menor preço do título cabe no orçamento.
-    """
+    """Desejos atendidos pela promoção: destino no título como palavra inteira,
+    com preço no título e o menor preço dentro do limite."""
     titulo = normalizar(promocao["titulo"])
     precos = extrair_precos(promocao["titulo"])
     if not precos:
-        return []  # promoção sem preço no título não dá para comparar
+        return []
     menor = min(precos)
 
     atendidos = []
